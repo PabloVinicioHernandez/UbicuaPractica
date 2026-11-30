@@ -1,0 +1,54 @@
+int sensor = 2;
+int led = 4;
+int leda = 5;
+int ledr = 6;
+int buzzer = 8;
+
+int contador = 0;
+
+void setup() {
+  pinMode(sensor, INPUT);
+  pinMode(led, OUTPUT);
+  pinMode(leda, OUTPUT);
+  pinMode(ledr, OUTPUT);
+
+  Serial.begin(9600);
+
+  digitalWrite(led, HIGH);
+  Serial.println("Sistema de seguridad activado");
+}
+
+void loop() {
+  int movimiento = digitalRead(sensor);
+
+  if (movimiento == HIGH) {
+    contador++;
+
+    Serial.println("Movimiento detectado");
+    Serial.print("Detecciones: ");
+    Serial.println(contador);
+
+    digitalWrite(led, LOW);
+
+    digitalWrite(ledr, HIGH);
+    tone(buzzer, 1000);
+    delay(3000);
+    noTone(buzzer);
+    digitalWrite(ledr, LOW);
+
+    digitalWrite(leda, HIGH);
+    delay(2500);
+    digitalWrite(leda, LOW);
+
+    digitalWrite(led, HIGH);
+    delay(1500);
+  }
+  else {
+    digitalWrite(led, HIGH);
+    digitalWrite(leda, LOW);
+    digitalWrite(ledr, LOW);
+    noTone(buzzer);
+  }
+
+  delay(500);
+}
