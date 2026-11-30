@@ -1,40 +1,51 @@
-
 int sensorPulse = A0;
+
 int ledVerde = 4;
 int ledAmarillo = 5;
 int ledRojo = 6;
 
-int lectura = 0;
-
 void setup() {
+  Serial.begin(9600);
+
   pinMode(ledVerde, OUTPUT);
   pinMode(ledAmarillo, OUTPUT);
   pinMode(ledRojo, OUTPUT);
-
-  Serial.begin(9600);
 }
 
 void loop() {
-  lectura = analogRead(sensorPulse);
+  int lectura = analogRead(sensorPulse);
 
-  Serial.print("Valor del pulso: ");
+  // Enviar lectura a Python
   Serial.println(lectura);
 
-  if (lectura <= 350) {
-    digitalWrite(ledVerde, HIGH);
-    digitalWrite(ledAmarillo, LOW);
-    digitalWrite(ledRojo, LOW);
-  }
-  else if (lectura <= 700) {
-    digitalWrite(ledVerde, LOW);
-    digitalWrite(ledAmarillo, HIGH);
-    digitalWrite(ledRojo, LOW);
-  }
-  else {
-    digitalWrite(ledVerde, LOW);
-    digitalWrite(ledAmarillo, LOW);
-    digitalWrite(ledRojo, HIGH);
+  // Recibir comando de Python
+  if (Serial.available() > 0) {
+    char comando = Serial.read();
+
+    if (comando == 'V') {
+      digitalWrite(ledVerde, HIGH);
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, LOW);
+    }
+
+    if (comando == 'A') {
+      digitalWrite(ledVerde, LOW);
+      digitalWrite(ledAmarillo, HIGH);
+      digitalWrite(ledRojo, LOW);
+    }
+
+    if (comando == 'R') {
+      digitalWrite(ledVerde, LOW);
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, HIGH);
+    }
+
+    if (comando == 'O') {
+      digitalWrite(ledVerde, LOW);
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, LOW);
+    }
   }
 
-  delay(500);
+  delay(100);
 }
