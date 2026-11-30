@@ -1,0 +1,31 @@
+import serial
+import time
+
+arduino = serial.Serial('COM3', 9600)
+time.sleep(2)
+
+estadoAnterior = 0
+contador = 0
+
+while True:
+    lectura = arduino.readline().decode('utf-8').strip()
+
+    if lectura == "":
+        continue
+
+    movimiento = int(lectura)
+
+    if movimiento == 1 and estadoAnterior == 0:
+        contador += 1
+
+        print("¡Movimiento detectado!")
+        print("Número de detecciones:", contador)
+
+        arduino.write(b'M')
+
+    elif movimiento == 0:
+        print("No hay movimiento")
+
+        arduino.write(b'O')
+
+    estadoAnterior = movimiento
