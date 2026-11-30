@@ -2,10 +2,23 @@ import serial
 import time
 
 arduino = serial.Serial('COM3', 9600)
-
 time.sleep(2)
 
 while True:
     lectura = arduino.readline().decode('utf-8').strip()
 
-    print("Valor del pulso:", lectura)
+    print("Valor del sensor:", lectura)
+
+    valor = int(lectura)
+
+    if valor < 300:
+        arduino.write(b'V')
+        print("LED verde")
+
+    elif valor < 600:
+        arduino.write(b'A')
+        print("LED amarillo")
+
+    else:
+        arduino.write(b'R')
+        print("LED rojo")
