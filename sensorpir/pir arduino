@@ -1,0 +1,59 @@
+int sensor = 2;
+
+int ledVerde = 4;
+int ledAmarillo = 5;
+int ledRojo = 6;
+int buzzer = 8;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(sensor, INPUT);
+
+  pinMode(ledVerde, OUTPUT);
+  pinMode(ledAmarillo, OUTPUT);
+  pinMode(ledRojo, OUTPUT);
+  pinMode(buzzer, OUTPUT);
+}
+
+void loop() {
+  int movimiento = digitalRead(sensor);
+
+  // Enviar el estado del PIR a Python
+  Serial.println(movimiento);
+
+  // Recibir instrucciones de Python
+  if (Serial.available() > 0) {
+    char comando = Serial.read();
+
+    if (comando == 'M') {
+      // Secuencia de alerta
+      digitalWrite(ledVerde, HIGH);
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, LOW);
+      noTone(buzzer);
+      delay(3000);
+
+      digitalWrite(ledVerde, LOW);
+      digitalWrite(ledAmarillo, HIGH);
+      delay(2500);
+
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, HIGH);
+      tone(buzzer, 1000);
+      delay(1500);
+
+      digitalWrite(ledRojo, LOW);
+      noTone(buzzer);
+    }
+
+    if (comando == 'O') {
+      digitalWrite(ledVerde, LOW);
+      digitalWrite(ledAmarillo, LOW);
+      digitalWrite(ledRojo, LOW);
+      noTone(buzzer);
+    }
+  }
+
+  delay(200);
+}
