@@ -1,0 +1,61 @@
+// Definición de pines
+int TOUCH1 = 20;       // Recuerda tener conectado el jumper Jump7
+int LED_ROJO = 6;      // Recuerda tener conectado el jumper Jump1b
+int LED_AMARILLO = 9;
+int LED_VERDE = 10;
+
+// Variable de estado que faltaba declarar 
+bool encendido = false;
+
+void setup() {
+  Serial.begin(9600); // Faltaba el punto y coma (;)
+  
+  pinMode(TOUCH1, INPUT); // Faltaba configurar TOUCH1 como entrada
+  pinMode(LED_ROJO, OUTPUT);
+  pinMode(LED_AMARILLO, OUTPUT);
+  pinMode(LED_VERDE, OUTPUT);
+}
+
+void loop() {
+  // 1. Si toco el sensor cuando está apagado, lo enciendo
+  if (digitalRead(TOUCH1) == HIGH) {
+    encendido = !encendido; // Cambia entre encendido (true) y apagado (false)
+    Serial.println(encendido ? "Semaforo ENCENDIDO" : "Semaforo APAGADO");
+    delay(300); // Espera para que no cuente el mismo toque dos veces
+  }
+
+  // 2. Ciclo del semáforo usando tu función esperar() para poder detenerlo al instante
+  if (encendido) {
+    // Verde
+    digitalWrite(LED_VERDE, HIGH);
+    esperar(3000); // Usamos esperar() en lugar de delay() para detectar el toque
+    digitalWrite(LED_VERDE, LOW);
+
+    // Amarillo (solo continúa si sigue encendido)
+    if (encendido) {
+      digitalWrite(LED_AMARILLO, HIGH);
+      esperar(1000);
+      digitalWrite(LED_AMARILLO, LOW);
+    }
+
+    // Rojo (solo continúa si sigue encendido)
+    if (encendido) {
+      digitalWrite(LED_ROJO, HIGH);
+      esperar(3000);
+      digitalWrite(LED_ROJO, LOW);
+    }
+  }
+}
+
+// Espera el tiempo indicado, pero si tocan el sensor, apaga el semáforo inmediatamente
+void esperar(int tiempo) {
+  for (int i = 0; i < tiempo; i = i + 10) {
+    if (digitalRead(TOUCH1) == HIGH) { // Corregido: la variable se llama TOUCH1, no "touch"
+      encendido = false;
+      Serial.println("Semaforo APAGADO por toque");
+      delay(300); // Antirrebote para que loop() no lo vuelva a encender enseguida
+      return;
+    }
+    delay(10);
+  }
+}
