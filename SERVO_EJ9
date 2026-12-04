@@ -1,0 +1,65 @@
+#include <Servo.h>
+
+// Definición de pines según el mapa de tu placa
+const int PIN_SERVO = 6;     // SERVO 1 conectado a D6 (requiere Jump1a)
+const int PIN_POT   = A0;    // Potenciómetro conectado a D14 / A0 (requiere Jump6)
+const int PIN_TOUCH = 20;    // Sensor TOUCH 1 conectado a D20 (requiere Jump7)
+
+Servo miServo;
+
+bool modoAutomatico = false; // false = 9.B (Potenciómetro) | true = 9.A (Barrido 0°-180°)
+int anguloActual = 0;
+int direccion = 1;           // 1 = sube hacia 180°, -1 = baja hacia 0°
+
+void setup() {
+  Serial.begin(9600);
+  
+  miServo.attach(PIN_SERVO);
+  pinMode(PIN_TOUCH, INPUT);
+  
+  Serial.println("Sistema Servo Iniciado.");
+  Serial.println("Modo inicial (9.B): Control por Potenciometro.");
+  Serial.println("Toca TOUCH 1 (D20) para cambiar a Modo Barrido Continuo (9.A).");
+}
+
+void loop() {
+  // Detectar toque en TOUCH 1 para alternar entre Ejercicio 9.B y Ejercicio 9.A
+  if (digitalRead(PIN_TOUCH) == HIGH) {
+    modoAutomatico = !modoAutomatico;
+    Serial.print(">> Cambio de modo: ");
+    Serial.println(modoAutomatico ? "9.A - Barrido continuo (0 a 180 grados)" : "9.B - Control manual por Potenciometro");
+    delay(350); // Antirrebote para evitar múltiples lecturas por un solo toque
+  }
+
+  if (modoAutomatico) {
+    // --- EJERCICIO 9.A: Movimiento continuo entre 0 y 180 grados ---
+    anguloActual += direccion;
+    
+    if (anguloActual >= 180) {
+      anguloActual = 180;
+      direccion = -1; // Invertir sentido al llegar a 180°
+    } else if (anguloActual <= 0) {
+      anguloActual = 0;
+      direccion = 1;  // Invertir sentido al llegar a 0°
+    }
+    
+    miServo.write(anguloActual);
+    Serial.print("Modo: Barrido (9.A) | Angulo: ");
+    Serial.print(anguloActual);
+    Serial.println(" deg");
+    delay(15); // Controla la velocidad del barrido suave
+    
+  } else {
+    // --- EJERCICIO 9.B: Control del ángulo mediante Potenciómetro ---
+    int lecturaPot = analogRead(PIN_POT);           // Lee valor analógico (0 a 1023)
+    anguloActual = map(lecturaPot, 0, 1023, 0, 180); // Escala linealmente a 0° - 180°
+    
+    miServo.write(anguloActual);
+    Serial.print("Modo: Potenciometro (9.B) | ADC: ");
+    Serial.print(lecturaPot);
+    Serial.print(" | Angulo: ");
+    Serial.print(anguloActual);
+    Serial.println(" deg");
+    delay(30); // Estabilidad de lectura y movimiento
+  }
+}
