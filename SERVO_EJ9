@@ -1,5 +1,5 @@
 #include <Servo.h>
-
+//REVISAR CÓDIGO
 // Definición de pines según el mapa de tu placa
 const int PIN_SERVO = 6;     // SERVO 1 conectado a D6 (requiere Jump1a)
 const int PIN_POT   = A0;    // Potenciómetro conectado a D14 / A0 (requiere Jump6)
