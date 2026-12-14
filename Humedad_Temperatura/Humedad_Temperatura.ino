@@ -1,78 +1,100 @@
-#include "DHT.h"
+// ============================================================================
+// EJERCICIO 1.A: Visualización de temperatura (y humedad) en OLED
+// Placa: Arduino Nano 33 IoT + Shield de entrenamiento (OLED SH1106 + DHT22)
+// ============================================================================
 
-#define DHTPIN 15        // Pin digital conectado al DHT22
-#define DHTTYPE DHT22   // Tipo de sensor DHT 22
-#define BOTON_PIN 8     // Pin conectado al pulsador
-#define LED_VERDE 10     // Pin LED Verde
-#define LED_AMARILLO 9  // Pin LED Amarillo
-#define LED_ROJO 6      // Pin LED Rojo
+#include <Wire.h>              // Comunicación I2C (pines D18 SDA y D19 SCL)
+#include <Adafruit_GFX.h>      // Primitivas gráficas
+#include <Adafruit_SH110X.h>   // Controlador específico para tu OLED SH1106
+#include <DHT.h>               // Librería para el sensor DHT22
 
-DHT dht(DHTPIN, DHTTYPE);
+// Configuración de pantalla OLED
+#define ANCHO_OLED 128
+#define ALTO_OLED 64
+#define OLED_RESET -1
+#define DIRECCION_OLED 0x3C
 
-bool modoTemperatura = true; // true = evalúa temperatura, false = evalúa humedad
-bool estadoBotonAnterior = HIGH;
+// Configuración del sensor DHT22 en el Shield (Pin D15)
+#define PIN_DHT 15
+#define TIPO_DHT DHT22
+
+Adafruit_SH1106G display = Adafruit_SH1106G(ANCHO_OLED, ALTO_OLED, &Wire, OLED_RESET);
+DHT dht(PIN_DHT, TIPO_DHT);
 
 void setup() {
   Serial.begin(9600);
+
+  // Inicializar pantalla OLED SH1106
+  if (!display.begin(DIRECCION_OLED, true)) {
+    while (true); // Detener si no se detecta la pantalla
+  }
+
+  // Limpiar pantalla por completo
+  display.clearDisplay();
+  display.display();
+
+  display.setTextColor(SH110X_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println(F("Iniciando DHT22..."));
+  display.display();
+
+  // Inicializar sensor de temperatura DHT22
   dht.begin();
-  
-  pinMode(BOTON_PIN, INPUT_PULLUP);
-  pinMode(LED_VERDE, OUTPUT);
-  pinMode(LED_AMARILLO, OUTPUT);
-  pinMode(LED_ROJO, OUTPUT);
+  delay(2000); // Tiempo de estabilización recomendado para el DHT22
 }
 
 void loop() {
-  // Lectura del botón con antirrebote básico
-  bool estadoBoton = digitalRead(BOTON_PIN);
-  if (estadoBoton == LOW && estadoBotonAnterior == HIGH) {
-    modoTemperatura = !modoTemperatura; // Alternar entre Temp y Humedad
-    delay(200); // Antirrebote
-  }
-  estadoBotonAnterior = estadoBoton;
+  // Leer temperatura en grados Celsius y humedad relativa (%)
+  float temperatura = dht.readTemperature();
+  float humedad = dht.readHumidity();
 
-  // Lectura de datos del DHT22
-  float h = dht.readHumidity();
-  float t = dht.readTemperature();
-
-  if (isnan(h) || isnan(t)) {
-    Serial.println("Error al leer el sensor DHT!");
+  // Verificar si hubo error de lectura en el sensor
+  if (isnan(temperatura) || isnan(humedad)) {
+    display.clearDisplay();
+    display.setTextSize(1);
+    display.setCursor(0, 20);
+    display.println(F("Error leyendo DHT22"));
+    display.setCursor(0, 35);
+    display.println(F("Revisa pin D15"));
+    display.display();
     delay(2000);
     return;
   }
 
-  // Enviar datos por serial para Realterm / Python (Formato: Temp,Humedad)
-  Serial.print(t);
+  // 1. ENVIAR TRAMA CSV POR PUERTO SERIE (para RealTerm / Python)
+  // Formato: temperatura,humedad\n
+  Serial.print(temperatura, 2);
   Serial.print(",");
-  Serial.println(h);
+  Serial.println(humedad, 2);
 
-  // Apagar todos los LEDs inicialmente
-  digitalWrite(LED_VERDE, LOW);
-  digitalWrite(LED_AMARILLO, LOW);
-  digitalWrite(LED_ROJO, LOW);
+  // 2. ACTUALIZAR PANTALLA OLED CON LA TEMPERATURA
+  display.clearDisplay();
 
-  // Lógica del semáforo al presionar el pulsador (o según el modo activo)
-  if (estadoBoton == LOW) {
-    if (modoTemperatura) {
-      // Lógica de Temperatura
-      if (t >= 21 && t <= 26) {
-        digitalWrite(LED_VERDE, HIGH);
-      } else if (t >= 26 && t <= 30) {
-        digitalWrite(LED_AMARILLO, HIGH);
-      } else if (t >= 31) {
-        digitalWrite(LED_ROJO, HIGH);
-      }
-    } else {
-      // Lógica de Humedad
-      if (h >= 40 && h <= 45) {
-        digitalWrite(LED_VERDE, HIGH);
-      } else if (h >= 46 && h <= 51) {
-        digitalWrite(LED_AMARILLO, HIGH);
-      } else if (h >= 52) {
-        digitalWrite(LED_ROJO, HIGH);
-      }
-    }
-  }
+  // Encabezado
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println(F("AMBIENTE - DHT22"));
+  display.drawLine(0, 10, 128, 10, SH110X_WHITE);
+
+  // Mostrar Temperatura en tamaño grande
+  display.setCursor(0, 16);
+  display.println(F("Temperatura:"));
   
-  delay(1000); // Esperar 1 segundo entre lecturas
+  display.setTextSize(2);
+  display.setCursor(0, 28);
+  display.print(temperatura, 1);
+  display.print(F(" C"));
+
+  // Mostrar Humedad en la parte inferior
+  display.setTextSize(1);
+  display.setCursor(0, 52);
+  display.print(F("Humedad: "));
+  display.print(humedad, 1);
+  display.println(F(" %"));
+
+  display.display();
+
+  // El DHT22 requiere ~2 segundos entre mediciones para lecturas estables
+  delay(2000);
 }
